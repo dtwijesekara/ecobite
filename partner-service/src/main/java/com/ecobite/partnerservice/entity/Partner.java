@@ -1,3 +1,4 @@
+
 package com.ecobite.partnerservice.entity;
 
 import jakarta.persistence.*;
@@ -32,8 +33,15 @@ public class Partner {
     @Column(name = "partner_type")
     private PartnerType partnerType;
 
-    @Column(name = "verification_status")
-    private Boolean verificationStatus = false;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false, length = 20)
+    private VerificationStatus verificationStatus = VerificationStatus.PENDING;
+
+    @Column(name = "verified_at")
+    private LocalDateTime verifiedAt;
+
+    @Column(name = "verification_reason", length = 500)
+    private String verificationReason;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt = LocalDateTime.now();

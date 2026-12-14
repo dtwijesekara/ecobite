@@ -29,7 +29,7 @@ public class PartnerServiceImpl implements PartnerService {
         partner.setPhone(dto.getPhone());
         partner.setAddress(dto.getAddress());
         partner.setPartnerType(type);
-        partner.setVerificationStatus(false);
+        partner.setVerificationStatus(VerificationStatus.PENDING);
 
         if (type == PartnerType.DONOR) {
             DonorDetails d = new DonorDetails();
@@ -71,6 +71,12 @@ public class PartnerServiceImpl implements PartnerService {
         Partner partner = partnerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Partner not found with id " + id));
 
+        if (!partner.getEmail().equals(dto.getEmail())) {
+            if (partnerRepository.existsByEmail(dto.getEmail())) {
+                throw new DuplicateResourceException("Email already exists");
+            }
+            partner.setEmail(dto.getEmail());
+        }
         partner.setName(dto.getName());
         partner.setPhone(dto.getPhone());
         partner.setAddress(dto.getAddress());
@@ -106,6 +112,8 @@ public class PartnerServiceImpl implements PartnerService {
         res.setAddress(p.getAddress());
         res.setPartnerType(p.getPartnerType());
         res.setVerificationStatus(p.getVerificationStatus());
+        res.setVerifiedAt(p.getVerifiedAt());
+        res.setVerificationReason(p.getVerificationReason());
         res.setCreatedAt(p.getCreatedAt());
 
         if (p.getDonorDetails() != null) {
