@@ -1,4 +1,5 @@
 package com.ecobite.partnerservice.entity;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -16,6 +17,7 @@ public class DonorDetails {
     @OneToOne
     @MapsId
     @JoinColumn(name = "partner_id")
+    @JsonIgnore
     private Partner partner;
 
     @Column(name = "business_type", length = 50)
