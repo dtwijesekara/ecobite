@@ -1,0 +1,15 @@
+eureka:
+  client:
+    enabled: false
+spring:
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            partner-service:
+              - uri: http://localhost:8081
+            food-service:
+              - uri: http://localhost:8082
+            impact-service:
+              - uri: http://localhost:8083
