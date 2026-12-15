@@ -1,23 +1,18 @@
 {
   "info": {
+    "_postman_id": "62869e2b-453b-4c1c-bb93-983e867639e7",
     "name": "EcoBite — Complete Microservices QA & Integration Suite",
     "description": "Extended from EcoBite-Smoke starter collection. Covers Eureka discovery, Partner registration & admin verification, Listing CRUD/search, Whole-listing Claims & 4-digit string pickup codes, Impact deltas & idempotent/conflicting replays, Negative edge cases, API Gateway routing, and Manual Concurrency/Outage fixtures.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60117029",
+    "_collection_link": "https://go.postman.co/collection/60117029-62869e2b-453b-4c1c-bb93-983e867639e7?source=collection_link"
   },
   "item": [
     {
       "name": "01 Health & Discovery",
-      "description": "Verify Eureka service registration and baseline service reachability before running state-mutating tests.",
       "item": [
         {
           "name": "01a Eureka Apps Registry Check",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": "http://localhost:8761/eureka/apps"
-          },
           "event": [
             {
               "listen": "test",
@@ -34,15 +29,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8761",
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "01b Partner Service Health (GET Partners)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/partners"
-          },
           "event": [
             {
               "listen": "test",
@@ -54,15 +66,25 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "01c Food Service Health (GET Listings)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings"
-          },
           "event": [
             {
               "listen": "test",
@@ -74,15 +96,25 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "01d Impact Service Health (GET Summary)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{impactBase}}/api/impact/summary"
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "01d Impact Service Health (GET Summary)",
           "event": [
             {
               "listen": "test",
@@ -99,28 +131,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Verify Eureka service registration and baseline service reachability before running state-mutating tests."
     },
     {
       "name": "02 Partner Registration",
-      "description": "Register donor, charity, and a rejection-fixture partner using dynamic runTag emails and future local ISO dates.",
       "item": [
         {
           "name": "02a Register Donor (201 PENDING)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{partnerBase}}/api/partners/donors",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\":\"Demo Bakery {{runTag}}\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.5}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "prerequest",
@@ -153,22 +189,40 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02b Register Charity (201 PENDING)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{partnerBase}}/api/partners/charities",
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Demo Charity {{runTag}}\",\"email\":\"charity-{{runTag}}@example.com\",\"phone\":\"0112223333\",\"address\":\"Colombo\",\"registrationNumber\":\"DEMO-{{runTag}}\",\"serviceArea\":\"Colombo\",\"capacity\":50}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\"name\":\"Demo Bakery {{runTag}}\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "02b Register Charity (201 PENDING)",
           "event": [
             {
               "listen": "test",
@@ -187,22 +241,40 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02c Register Rejection Fixture Partner (201 PENDING)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{partnerBase}}/api/partners/donors",
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Reject Fixture Cafe {{runTag}}\",\"email\":\"reject-{{runTag}}@example.com\",\"phone\":\"0119998888\",\"address\":\"Kandy\",\"businessType\":\"Cafe\",\"hygieneRating\":2.0}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\"name\":\"Demo Charity {{runTag}}\",\"email\":\"charity-{{runTag}}@example.com\",\"phone\":\"0112223333\",\"address\":\"Colombo\",\"registrationNumber\":\"DEMO-{{runTag}}\",\"serviceArea\":\"Colombo\",\"capacity\":50}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/charities",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "charities"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "02c Register Rejection Fixture Partner (201 PENDING)",
           "event": [
             {
               "listen": "test",
@@ -215,48 +287,90 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "02d Pending Donor Denied Listing Creation (403)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/listings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Reject Fixture Cafe {{runTag}}\",\"email\":\"reject-{{runTag}}@example.com\",\"phone\":\"0119998888\",\"address\":\"Kandy\",\"businessType\":\"Cafe\",\"hygieneRating\":2.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02d Pending Donor Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo bread\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
-                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
-                ]
-              }
-            }
-          ]
+          "response": []
         }
-      ]
+      ],
+      "description": "Register donor, charity, and a rejection-fixture partner using dynamic runTag emails and future local ISO dates."
     },
     {
       "name": "03 Verification",
-      "description": "Admin approval, canonical GET verification, and partner rejection with URL-encoded reason.",
       "item": [
         {
           "name": "03a Missing Admin Key Denied (403)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/admin/partners/pending"
-          },
           "event": [
             {
               "listen": "test",
@@ -268,17 +382,27 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/pending",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "pending"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03b Admin Pending List Includes New Partners (200)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "X-Admin-Key", "value": "{{adminKey}}" }
-            ],
-            "url": "{{partnerBase}}/api/admin/partners/pending"
-          },
           "event": [
             {
               "listen": "test",
@@ -296,17 +420,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/pending",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "pending"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03c Approve Donor (200)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "X-Admin-Key", "value": "{{adminKey}}" }
-            ],
-            "url": "{{partnerBase}}/api/admin/partners/{{donorId}}/approve"
-          },
           "event": [
             {
               "listen": "test",
@@ -318,15 +457,33 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{donorId}}/approve",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{donorId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03d Canonical GET Verify Donor (200 VERIFIED)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/partners/{{donorId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -339,17 +496,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{donorId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{donorId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03e Approve Charity (200)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "X-Admin-Key", "value": "{{adminKey}}" }
-            ],
-            "url": "{{partnerBase}}/api/admin/partners/{{charityId}}/approve"
-          },
           "event": [
             {
               "listen": "test",
@@ -361,15 +527,33 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{charityId}}/approve",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{charityId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03f Canonical GET Verify Charity (200 VERIFIED)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/partners/{{charityId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -382,17 +566,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{charityId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{charityId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03g Reject Pending Partner with Reason (200 REJECTED)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "X-Admin-Key", "value": "{{adminKey}}" }
-            ],
-            "url": "{{partnerBase}}/api/admin/partners/{{rejectPartnerId}}/reject?reason=Missing%20hygiene%20certificate"
-          },
           "event": [
             {
               "listen": "test",
@@ -404,15 +597,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{rejectPartnerId}}/reject?reason=Missing%20hygiene%20certificate",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{rejectPartnerId}}",
+                "reject"
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "Missing%20hygiene%20certificate"
+                }
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "03h Canonical GET Verify Rejected Partner (200 REJECTED)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/partners/{{rejectPartnerId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -428,28 +645,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{rejectPartnerId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{rejectPartnerId}}"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Admin approval, canonical GET verification, and partner rejection with URL-encoded reason."
     },
     {
       "name": "04 Listings",
-      "description": "Publish 5kg BAKED_GOODS listing, search with filters, and update listing.",
       "item": [
         {
           "name": "04a Publish Food Listing (201 AVAILABLE)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/listings",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -467,15 +688,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "04b Search Available Food (category=BAKED_GOODS & maxWeight=5)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/search?category=BAKED_GOODS&maxWeight=5"
-          },
           "event": [
             {
               "listen": "test",
@@ -492,22 +737,36 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/search?category=BAKED_GOODS&maxWeight=5",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "BAKED_GOODS"
+                },
+                {
+                  "key": "maxWeight",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "04c Update Available Listing (Same Donor -> 200)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/listings/{{listingId}}",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo sourdough bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -519,21 +778,46 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo sourdough bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Publish 5kg BAKED_GOODS listing, search with filters, and update listing."
     },
     {
       "name": "05 Claims",
-      "description": "Capture baseline impact, reserve whole listing, verify wrong code 403 leaves impact unchanged, then complete & verify idempotency.",
       "item": [
         {
           "name": "05a Capture Baseline Impact Summary",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{impactBase}}/api/impact/summary"
-          },
           "event": [
             {
               "listen": "test",
@@ -546,22 +830,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05b Claim Whole Listing (201 & Save String pickupCode)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -585,15 +873,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05c Verify Listing Status is RESERVED",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/{{listingId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -606,22 +918,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05d Duplicate Claim on Reserved Listing Denied (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -633,22 +949,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05e Wrong Pickup Code Denied (403)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims/{{claimId}}/complete",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"pickupCode\":\"{{wrongCode}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -660,15 +993,41 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{wrongCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05f Listing Still RESERVED After Wrong Code",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/{{listingId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -680,15 +1039,26 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "05g No Impact Recorded Before Collection",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{impactBase}}/api/impact/summary"
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "05g No Impact Recorded Before Collection",
           "event": [
             {
               "listen": "test",
@@ -700,22 +1070,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05h Complete Claim with Correct Pickup Code (200)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims/{{claimId}}/complete",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -728,15 +1102,41 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05i Verify Listing Status is COLLECTED",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/{{listingId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -748,22 +1148,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "05j Repeat Completion Idempotency (200)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims/{{claimId}}/complete",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -775,21 +1179,47 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Capture baseline impact, reserve whole listing, verify wrong code 403 leaves impact unchanged, then complete & verify idempotency."
     },
     {
       "name": "06 Impact",
-      "description": "Verify summary deltas (+1 claim, +5kg, +7kg CO2e, +11.11 meals), single record existence, and direct replay idempotency/conflict.",
       "item": [
         {
           "name": "06a Summary Increases Once (+5kg, +7kg CO2e, +11.11 meals)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{impactBase}}/api/impact/summary"
-          },
           "event": [
             {
               "listen": "test",
@@ -810,15 +1240,26 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06b Impact Record Exists Exactly Once",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{impactBase}}/api/impact/records"
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "06b Impact Record Exists Exactly Once",
           "event": [
             {
               "listen": "test",
@@ -836,22 +1277,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/records",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "06c Internal Direct Identical Replay (200/201)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{directImpactBase}}/api/impact/records",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":5}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -862,22 +1307,40 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "06d Internal Direct Conflicting Replay (409)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{directImpactBase}}/api/impact/records",
             "body": {
               "mode": "raw",
-              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":6}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{directImpactBase}}/api/impact/records",
+              "host": [
+                "{{directImpactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "06d Internal Direct Conflicting Replay (409)",
           "event": [
             {
               "listen": "test",
@@ -888,15 +1351,40 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":6}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{directImpactBase}}/api/impact/records",
+              "host": [
+                "{{directImpactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "06e Final Summary Unchanged After Replays",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{impactBase}}/api/impact/summary"
-          },
           "event": [
             {
               "listen": "test",
@@ -913,28 +1401,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Verify summary deltas (+1 claim, +5kg, +7kg CO2e, +11.11 meals), single record existence, and direct replay idempotency/conflict."
     },
     {
       "name": "07 Negative Tests",
-      "description": "Duplicate email 409, rejected/wrong roles 403, invalid payloads 400, unknown IDs 404, and collected deletion 409.",
       "item": [
         {
           "name": "07a Duplicate Donor Email (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{partnerBase}}/api/partners/donors",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\":\"Duplicate Bakery\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.0}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -945,74 +1437,126 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Duplicate Bakery\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "07b Rejected Donor Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/listings",
             "body": {
               "mode": "raw",
               "raw": "{\"donorId\":{{rejectPartnerId}},\"foodTitle\":\"Blocked food\",\"category\":\"PRODUCE\",\"weightKg\":3,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "07c Wrong Role: Charity Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/listings",
             "body": {
               "mode": "raw",
               "raw": "{\"donorId\":{{charityId}},\"foodTitle\":\"Wrong role food\",\"category\":\"CANNED\",\"weightKg\":2,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
             }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
+          "response": []
         },
         {
           "name": "07d Wrong Role: Donor Denied Claim Creation (403)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/claims",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{donorId}}}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -1022,23 +1566,71 @@
                   "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
                 ]
               }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get(\"foodBase\") + \"/api/listings\",",
+                  "    method: \"POST\",",
+                  "    header: {",
+                  "        \"Content-Type\": \"application/json\"",
+                  "    },",
+                  "    body: {",
+                  "        mode: \"raw\",",
+                  "        raw: JSON.stringify({",
+                  "            donorId: Number(pm.environment.get(\"donorId\") || pm.collectionVariables.get(\"donorId\")),",
+                  "            foodTitle: \"Negative Role Test Listing\",",
+                  "            category: \"BAKED_GOODS\",",
+                  "            weightKg: 2,",
+                  "            expiryTime: \"2027-12-31T23:59:59\"",
+                  "        })",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (!err && res && res.code === 201) {",
+                  "        const data = res.json();",
+                  "        pm.environment.set(\"07dListingId\", data.id);",
+                  "        pm.collectionVariables.set(\"07dListingId\", data.id);",
+                  "    }",
+                  "});"
+                ]
+              }
             }
-          ]
-        },
-        {
-          "name": "07e Invalid Listing Payload (Blank Title, Negative Weight, Past Expiry -> 400)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/listings",
             "body": {
               "mode": "raw",
-              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"\",\"category\":\"BAKED_GOODS\",\"weightKg\":-5,\"expiryTime\":\"2020-01-01T10:00:00\"}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\"listingId\":{{07dListingId}},\"charityId\":{{donorId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "07e Invalid Listing Payload (Blank Title, Negative Weight, Past Expiry -> 400)",
           "event": [
             {
               "listen": "test",
@@ -1049,15 +1641,39 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"\",\"category\":\"BAKED_GOODS\",\"weightKg\":-5,\"expiryTime\":\"2020-01-01T10:00:00\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "07f Unknown Partner ID (404)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{partnerBase}}/api/partners/99999999"
-          },
           "event": [
             {
               "listen": "test",
@@ -1068,15 +1684,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/99999999",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "99999999"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "07g Unknown Listing ID (404)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/99999999"
-          },
           "event": [
             {
               "listen": "test",
@@ -1087,15 +1714,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/99999999",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "99999999"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "07h Collected Listing Deletion Denied (409)",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": "{{foodBase}}/api/listings/{{listingId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -1106,21 +1744,32 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Duplicate email 409, rejected/wrong roles 403, invalid payloads 400, unknown IDs 404, and collected deletion 409."
     },
     {
       "name": "08 Gateway",
-      "description": "Verify API Gateway on port 8080 routes Partner, Food, and Impact paths and rejects unknown routes.",
       "item": [
         {
           "name": "08a Gateway -> Partner Service (200)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gatewayBase}}/api/partners/{{donorId}}"
-          },
           "event": [
             {
               "listen": "test",
@@ -1132,15 +1781,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/partners/{{donorId}}",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{donorId}}"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "08b Gateway -> Food Search (200)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gatewayBase}}/api/listings/search"
-          },
           "event": [
             {
               "listen": "test",
@@ -1151,15 +1811,26 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/listings/search",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "08c Gateway -> Impact Summary (200)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gatewayBase}}/api/impact/summary"
-          },
           "event": [
             {
               "listen": "test",
@@ -1170,15 +1841,26 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "08d Gateway Unknown Route (404)",
+          ],
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{gatewayBase}}/api/unknown-route"
+            "url": {
+              "raw": "{{gatewayBase}}/api/impact/summary",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
           },
+          "response": []
+        },
+        {
+          "name": "08d Gateway Unknown Route (404)",
           "event": [
             {
               "listen": "test",
@@ -1189,28 +1871,31 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/unknown-route",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "unknown-route"
+              ]
+            }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Verify API Gateway on port 8080 routes Partner, Food, and Impact paths and rejects unknown routes."
     },
     {
       "name": "09 Manual Concurrency & Outages",
-      "description": "Disposable fixtures for manual parallel race testing and Impact outage/recovery verification (exclude from sequential runner).",
       "item": [
         {
           "name": "09a Create Fixture Listing for Race/Outage Test",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "url": "{{foodBase}}/api/listings",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Outage/Race Fixture {{runTag}}\",\"category\":\"PRODUCE\",\"weightKg\":4,\"expiryTime\":\"{{expiryTime}}\"}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
           "event": [
             {
               "listen": "test",
@@ -1222,22 +1907,39 @@
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "09b Reserve Outage Fixture (Run BEFORE Stopping Impact Service)",
+          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/claims",
             "body": {
               "mode": "raw",
-              "raw": "{\"listingId\":{{outageListingId}},\"charityId\":{{charityId}}}",
-              "options": { "raw": { "language": "json" } }
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Outage/Race Fixture {{runTag}}\",\"category\":\"PRODUCE\",\"weightKg\":4,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
             }
           },
+          "response": []
+        },
+        {
+          "name": "09b Reserve Outage Fixture (Run BEFORE Stopping Impact Service)",
           "event": [
             {
               "listen": "test",
@@ -1253,24 +1955,83 @@
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{outageListingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
         },
         {
           "name": "09c Complete Outage Fixture (Expect 503 While Stopped, 200 After Restart)",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "url": "{{foodBase}}/api/claims/{{outageClaimId}}/complete",
             "body": {
               "mode": "raw",
               "raw": "{\"pickupCode\":\"{{outagePickupCode}}\"}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{outageClaimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{outageClaimId}}",
+                "complete"
+              ]
             }
-          }
+          },
+          "response": []
         }
-      ]
+      ],
+      "description": "Disposable fixtures for manual parallel race testing and Impact outage/recovery verification (exclude from sequential runner)."
+    }
+  ],
+  "variable": [
+    {
+      "key": "listingId",
+      "value": ""
+    },
+    {
+      "key": "07dListingId",
+      "value": ""
     }
   ]
 }
