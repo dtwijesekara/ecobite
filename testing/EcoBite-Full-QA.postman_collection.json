@@ -1,0 +1,2037 @@
+{
+  "info": {
+    "_postman_id": "62869e2b-453b-4c1c-bb93-983e867639e7",
+    "name": "EcoBite — Complete Microservices QA & Integration Suite",
+    "description": "Extended from EcoBite-Smoke starter collection. Covers Eureka discovery, Partner registration & admin verification, Listing CRUD/search, Whole-listing Claims & 4-digit string pickup codes, Impact deltas & idempotent/conflicting replays, Negative edge cases, API Gateway routing, and Manual Concurrency/Outage fixtures.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60117029",
+    "_collection_link": "https://go.postman.co/collection/60117029-62869e2b-453b-4c1c-bb93-983e867639e7?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 Health & Discovery",
+      "item": [
+        {
+          "name": "01a Eureka Apps Registry Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Eureka responds 200\", () => pm.response.to.have.status(200));",
+                  "const raw = pm.response.text();",
+                  "pm.test(\"Core services registered in Eureka\", () => {",
+                  "    pm.expect(raw).to.include(\"PARTNER-SERVICE\");",
+                  "    pm.expect(raw).to.include(\"FOOD-SERVICE\");",
+                  "    pm.expect(raw).to.include(\"IMPACT-SERVICE\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8761/eureka/apps",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8761",
+              "path": [
+                "eureka",
+                "apps"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01b Partner Service Health (GET Partners)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns JSON array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01c Food Service Health (GET Listings)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns JSON array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "01d Impact Service Health (GET Summary)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Summary contains non-null numeric fields\", () => {",
+                  "    pm.expect(j.totalClaims).to.be.a(\"number\");",
+                  "    pm.expect(j.totalWeightKg).to.be.a(\"number\");",
+                  "    pm.expect(j.totalEstimatedCo2eKg).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Verify Eureka service registration and baseline service reachability before running state-mutating tests."
+    },
+    {
+      "name": "02 Partner Registration",
+      "item": [
+        {
+          "name": "02a Register Donor (201 PENDING)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const k of [\"donorId\",\"charityId\",\"rejectPartnerId\",\"listingId\",\"claimId\",\"pickupCode\",\"wrongCode\",\"baseline\",\"outageListingId\",\"outageClaimId\",\"outagePickupCode\"]) pm.environment.unset(k);",
+                  "if (!pm.environment.get(\"adminKey\")) throw new Error(\"Set private adminKey in Postman environment Current Value before running\");",
+                  "pm.environment.set(\"runTag\", Date.now().toString());",
+                  "const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(18, 0, 0, 0);",
+                  "const pad = n => String(n).padStart(2, \"0\");",
+                  "pm.environment.set(\"expiryTime\", `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T18:00:00`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Expected donor fields & PENDING status\", () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.partnerType).to.eql(\"DONOR\");",
+                  "    pm.expect(j.verificationStatus).to.eql(\"PENDING\");",
+                  "    pm.expect(j.partnerId).to.be.a(\"number\");",
+                  "});",
+                  "pm.environment.set(\"donorId\", pm.response.json().partnerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Demo Bakery {{runTag}}\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02b Register Charity (201 PENDING)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Expected charity fields & PENDING status\", () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.partnerType).to.eql(\"CHARITY\");",
+                  "    pm.expect(j.verificationStatus).to.eql(\"PENDING\");",
+                  "    pm.expect(j.partnerId).to.be.a(\"number\");",
+                  "});",
+                  "pm.environment.set(\"charityId\", pm.response.json().partnerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Demo Charity {{runTag}}\",\"email\":\"charity-{{runTag}}@example.com\",\"phone\":\"0112223333\",\"address\":\"Colombo\",\"registrationNumber\":\"DEMO-{{runTag}}\",\"serviceArea\":\"Colombo\",\"capacity\":50}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/charities",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "charities"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02c Register Rejection Fixture Partner (201 PENDING)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.environment.set(\"rejectPartnerId\", pm.response.json().partnerId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Reject Fixture Cafe {{runTag}}\",\"email\":\"reject-{{runTag}}@example.com\",\"phone\":\"0119998888\",\"address\":\"Kandy\",\"businessType\":\"Cafe\",\"hygieneRating\":2.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "02d Pending Donor Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo bread\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Register donor, charity, and a rejection-fixture partner using dynamic runTag emails and future local ISO dates."
+    },
+    {
+      "name": "03 Verification",
+      "item": [
+        {
+          "name": "03a Missing Admin Key Denied (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/pending",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "pending"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03b Admin Pending List Includes New Partners (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Pending list contains donor, charity & reject fixture\", () => {",
+                  "    const ids = pm.response.json().map(x => String(x.partnerId));",
+                  "    pm.expect(ids).to.include(String(pm.environment.get(\"donorId\")));",
+                  "    pm.expect(ids).to.include(String(pm.environment.get(\"charityId\")));",
+                  "    pm.expect(ids).to.include(String(pm.environment.get(\"rejectPartnerId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/pending",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "pending"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03c Approve Donor (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{donorId}}/approve",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{donorId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03d Canonical GET Verify Donor (200 VERIFIED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Donor status is VERIFIED\", () => { pm.expect(pm.response.json().verificationStatus).to.eql(\"VERIFIED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{donorId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{donorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03e Approve Charity (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{charityId}}/approve",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{charityId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03f Canonical GET Verify Charity (200 VERIFIED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Charity status is VERIFIED\", () => { pm.expect(pm.response.json().verificationStatus).to.eql(\"VERIFIED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{charityId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{charityId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03g Reject Pending Partner with Reason (200 REJECTED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{partnerBase}}/api/admin/partners/{{rejectPartnerId}}/reject?reason=Missing%20hygiene%20certificate",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "partners",
+                "{{rejectPartnerId}}",
+                "reject"
+              ],
+              "query": [
+                {
+                  "key": "reason",
+                  "value": "Missing%20hygiene%20certificate"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "03h Canonical GET Verify Rejected Partner (200 REJECTED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test(\"Status is REJECTED with reason\", () => {",
+                  "    pm.expect(j.verificationStatus).to.eql(\"REJECTED\");",
+                  "    pm.expect(j.verificationReason).to.include(\"Missing hygiene\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/{{rejectPartnerId}}",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{rejectPartnerId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Admin approval, canonical GET verification, and partner rejection with URL-encoded reason."
+    },
+    {
+      "name": "04 Listings",
+      "item": [
+        {
+          "name": "04a Publish Food Listing (201 AVAILABLE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Status is AVAILABLE and weight is 5\", () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql(\"AVAILABLE\");",
+                  "    pm.expect(j.weightKg).to.eql(5);",
+                  "});",
+                  "pm.environment.set(\"listingId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04b Search Available Food (category=BAKED_GOODS & maxWeight=5)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Search includes created AVAILABLE listing\", () => {",
+                  "    const list = pm.response.json();",
+                  "    pm.expect(list.some(x => String(x.id) === String(pm.environment.get(\"listingId\")))).to.eql(true);",
+                  "    list.forEach(x => pm.expect(x.status).to.eql(\"AVAILABLE\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/search?category=BAKED_GOODS&maxWeight=5",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "BAKED_GOODS"
+                },
+                {
+                  "key": "maxWeight",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "04c Update Available Listing (Same Donor -> 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Updated title saved\", () => pm.expect(pm.response.json().foodTitle).to.include(\"sourdough\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Demo sourdough bread {{runTag}}\",\"category\":\"BAKED_GOODS\",\"weightKg\":5,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Publish 5kg BAKED_GOODS listing, search with filters, and update listing."
+    },
+    {
+      "name": "05 Claims",
+      "item": [
+        {
+          "name": "05a Capture Baseline Impact Summary",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.environment.set(\"baseline\", JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05b Claim Whole Listing (201 & Save String pickupCode)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Claim DTO valid with 4-digit string pickupCode\", () => {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.listingId).to.eql(Number(pm.environment.get(\"listingId\")));",
+                  "    pm.expect(j.charityId).to.eql(Number(pm.environment.get(\"charityId\")));",
+                  "    pm.expect(j.completed).to.eql(false);",
+                  "    pm.expect(j.pickupCode).to.be.a(\"string\");",
+                  "    pm.expect(j.pickupCode).to.match(/^\\d{4}$/);",
+                  "});",
+                  "pm.environment.set(\"claimId\", pm.response.json().id);",
+                  "const code = String(pm.response.json().pickupCode);",
+                  "pm.environment.set(\"pickupCode\", code);",
+                  "pm.environment.set(\"wrongCode\", code === \"0000\" ? \"0001\" : \"0000\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05c Verify Listing Status is RESERVED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Listing status is RESERVED\", () => { pm.expect(pm.response.json().status).to.eql(\"RESERVED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05d Duplicate Claim on Reserved Listing Denied (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code !== 409) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{listingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05e Wrong Pickup Code Denied (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code !== 403) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{wrongCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05f Listing Still RESERVED After Wrong Code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Still RESERVED\", () => { pm.expect(pm.response.json().status).to.eql(\"RESERVED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05g No Impact Recorded Before Collection",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Impact summary equals baseline\", () => { pm.expect(pm.response.json()).to.deep.equal(JSON.parse(pm.environment.get(\"baseline\"))); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05h Complete Claim with Correct Pickup Code (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Claim completed is true\", () => { pm.expect(pm.response.json().completed).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05i Verify Listing Status is COLLECTED",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Listing status is COLLECTED\", () => { pm.expect(pm.response.json().status).to.eql(\"COLLECTED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "05j Repeat Completion Idempotency (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Completed remains true\", () => { pm.expect(pm.response.json().completed).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{pickupCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{claimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Capture baseline impact, reserve whole listing, verify wrong code 403 leaves impact unchanged, then complete & verify idempotency."
+    },
+    {
+      "name": "06 Impact",
+      "item": [
+        {
+          "name": "06a Summary Increases Once (+5kg, +7kg CO2e, +11.11 meals)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Summary deltas match 5kg BAKED_GOODS rescue\", () => {",
+                  "    const a = pm.response.json(), b = JSON.parse(pm.environment.get(\"baseline\"));",
+                  "    pm.expect(a.totalClaims - b.totalClaims).to.eql(1);",
+                  "    pm.expect(a.totalWeightKg - b.totalWeightKg).to.be.closeTo(5, 0.02);",
+                  "    pm.expect(a.totalEstimatedCo2eKg - b.totalEstimatedCo2eKg).to.be.closeTo(7, 0.02);",
+                  "    if (a.totalEstimatedMeals !== undefined && b.totalEstimatedMeals !== undefined) {",
+                  "        pm.expect(a.totalEstimatedMeals - b.totalEstimatedMeals).to.be.closeTo(11.11, 0.02);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06b Impact Record Exists Exactly Once",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) { pm.execution.setNextRequest(null); throw new Error(\"Unexpected status; stop and inspect response\"); }",
+                  "pm.test(\"Exactly one record for claimId with 7kg CO2e\", () => {",
+                  "    const rows = pm.response.json().filter(x => String(x.claimId) === String(pm.environment.get(\"claimId\")));",
+                  "    pm.expect(rows.length).to.eql(1);",
+                  "    pm.expect(rows[0].weightKg).to.eql(5);",
+                  "    pm.expect(rows[0].estimatedCo2eKg).to.be.closeTo(7, 0.01);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/records",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06c Internal Direct Identical Replay (200/201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 or 201\", () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":5}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{directImpactBase}}/api/impact/records",
+              "host": [
+                "{{directImpactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06d Internal Direct Conflicting Replay (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"claimId\":{{claimId}},\"donorId\":{{donorId}},\"charityId\":{{charityId}},\"category\":\"BAKED_GOODS\",\"weightKg\":6}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{directImpactBase}}/api/impact/records",
+              "host": [
+                "{{directImpactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "records"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "06e Final Summary Unchanged After Replays",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Summary unchanged after replays\", () => {",
+                  "    const a = pm.response.json(), b = JSON.parse(pm.environment.get(\"baseline\"));",
+                  "    pm.expect(a.totalClaims - b.totalClaims).to.eql(1);",
+                  "    pm.expect(a.totalWeightKg - b.totalWeightKg).to.be.closeTo(5, 0.02);",
+                  "    pm.expect(a.totalEstimatedCo2eKg - b.totalEstimatedCo2eKg).to.be.closeTo(7, 0.02);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{impactBase}}/api/impact/summary",
+              "host": [
+                "{{impactBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Verify summary deltas (+1 claim, +5kg, +7kg CO2e, +11.11 meals), single record existence, and direct replay idempotency/conflict."
+    },
+    {
+      "name": "07 Negative Tests",
+      "item": [
+        {
+          "name": "07a Duplicate Donor Email (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Duplicate Bakery\",\"email\":\"bakery-{{runTag}}@example.com\",\"phone\":\"0112345678\",\"address\":\"Colombo\",\"businessType\":\"Bakery\",\"hygieneRating\":4.0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/donors",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "donors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07b Rejected Donor Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{rejectPartnerId}},\"foodTitle\":\"Blocked food\",\"category\":\"PRODUCE\",\"weightKg\":3,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07c Wrong Role: Charity Denied Listing Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{charityId}},\"foodTitle\":\"Wrong role food\",\"category\":\"CANNED\",\"weightKg\":2,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07d Wrong Role: Donor Denied Claim Creation (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest({",
+                  "    url: pm.environment.get(\"foodBase\") + \"/api/listings\",",
+                  "    method: \"POST\",",
+                  "    header: {",
+                  "        \"Content-Type\": \"application/json\"",
+                  "    },",
+                  "    body: {",
+                  "        mode: \"raw\",",
+                  "        raw: JSON.stringify({",
+                  "            donorId: Number(pm.environment.get(\"donorId\") || pm.collectionVariables.get(\"donorId\")),",
+                  "            foodTitle: \"Negative Role Test Listing\",",
+                  "            category: \"BAKED_GOODS\",",
+                  "            weightKg: 2,",
+                  "            expiryTime: \"2027-12-31T23:59:59\"",
+                  "        })",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (!err && res && res.code === 201) {",
+                  "        const data = res.json();",
+                  "        pm.environment.set(\"07dListingId\", data.id);",
+                  "        pm.collectionVariables.set(\"07dListingId\", data.id);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{07dListingId}},\"charityId\":{{donorId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07e Invalid Listing Payload (Blank Title, Negative Weight, Past Expiry -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"\",\"category\":\"BAKED_GOODS\",\"weightKg\":-5,\"expiryTime\":\"2020-01-01T10:00:00\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07f Unknown Partner ID (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{partnerBase}}/api/partners/99999999",
+              "host": [
+                "{{partnerBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "99999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07g Unknown Listing ID (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/99999999",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "99999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "07h Collected Listing Deletion Denied (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{foodBase}}/api/listings/{{listingId}}",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "{{listingId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Duplicate email 409, rejected/wrong roles 403, invalid payloads 400, unknown IDs 404, and collected deletion 409."
+    },
+    {
+      "name": "08 Gateway",
+      "item": [
+        {
+          "name": "08a Gateway -> Partner Service (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 via Gateway\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Canonical DTO preserved\", () => pm.expect(pm.response.json().verificationStatus).to.eql(\"VERIFIED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/partners/{{donorId}}",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "partners",
+                "{{donorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08b Gateway -> Food Search (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 via Gateway\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/listings/search",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "listings",
+                "search"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08c Gateway -> Impact Summary (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 via Gateway\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/impact/summary",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "impact",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "08d Gateway Unknown Route (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404 on unknown route\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gatewayBase}}/api/unknown-route",
+              "host": [
+                "{{gatewayBase}}"
+              ],
+              "path": [
+                "api",
+                "unknown-route"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Verify API Gateway on port 8080 routes Partner, Food, and Impact paths and rejects unknown routes."
+    },
+    {
+      "name": "09 Manual Concurrency & Outages",
+      "item": [
+        {
+          "name": "09a Create Fixture Listing for Race/Outage Test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"outageListingId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"donorId\":{{donorId}},\"foodTitle\":\"Outage/Race Fixture {{runTag}}\",\"category\":\"PRODUCE\",\"weightKg\":4,\"expiryTime\":\"{{expiryTime}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/listings",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "listings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09b Reserve Outage Fixture (Run BEFORE Stopping Impact Service)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const j = pm.response.json();",
+                  "    pm.environment.set(\"outageClaimId\", j.id);",
+                  "    pm.environment.set(\"outagePickupCode\", String(j.pickupCode));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":{{outageListingId}},\"charityId\":{{charityId}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "09c Complete Outage Fixture (Expect 503 While Stopped, 200 After Restart)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"pickupCode\":\"{{outagePickupCode}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{foodBase}}/api/claims/{{outageClaimId}}/complete",
+              "host": [
+                "{{foodBase}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{outageClaimId}}",
+                "complete"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "Disposable fixtures for manual parallel race testing and Impact outage/recovery verification (exclude from sequential runner)."
+    }
+  ],
+  "variable": [
+    {
+      "key": "listingId",
+      "value": ""
+    },
+    {
+      "key": "07dListingId",
+      "value": ""
+    }
+  ]
+}
